@@ -1,4 +1,4 @@
-defaultBaseImage: alpine:3.24
+defaultBaseImage: gcr.io/distroless/static-debian12
 
 defaultPlatforms:
   - linux/amd64
