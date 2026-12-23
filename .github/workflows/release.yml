@@ -1,0 +1,40 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.mod
+            go.sum
+
+      - run: go vet ./... && go test -race ./...
+
+      - uses: ko-build/setup-ko@v0.10
+        with:
+          version: v0.19.2
+
+      - name: Publish multi-platform image
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          version="${VERSION#v}"
+          ko build --bare \
+            --tags="${version},${version%.*},latest" \
+            --image-label="org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            --image-label="org.opencontainers.image.revision=${GITHUB_SHA}" \
+            .

@@ -1,5 +1,4 @@
 /mihomo-trace
-/dist/
 /data/
 *.db
 *.db-wal

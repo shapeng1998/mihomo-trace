@@ -7,5 +7,6 @@ services:
       - "28490:28490"
     environment:
       MIHOMO_API_URL: ${MIHOMO_API_URL:-http://127.0.0.1:9090}
+      DB_PATH: /data/trace.db
     volumes:
       - ./data:/data

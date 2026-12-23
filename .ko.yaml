@@ -1,0 +1,10 @@
+defaultBaseImage: alpine:3.24
+
+defaultPlatforms:
+  - linux/amd64
+  - linux/arm64
+
+defaultLdflags:
+  - -s
+  - -w
+  - -X main.version={{.Env.VERSION}}
