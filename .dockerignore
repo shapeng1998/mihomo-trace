@@ -1,0 +1,7 @@
+.git
+data/
+*.db
+*.db-*
+.env
+.env.*
+.DS_Store
