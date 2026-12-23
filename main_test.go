@@ -202,8 +202,8 @@ func TestHTTPStatusCodes(t *testing.T) {
 		return rec
 	}
 
-	if rec := do("GET", "/health", ""); rec.Code != 200 {
-		t.Fatalf("/health = %d", rec.Code)
+	if rec := do("GET", "/health", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"version":"dev"`) {
+		t.Fatalf("/health = %d %s", rec.Code, rec.Body.String())
 	}
 	if rec := do("POST", "/query", strings.Repeat("a", maxSQLBytes+10)); rec.Code != 413 {
 		t.Fatalf("oversized = %d", rec.Code)

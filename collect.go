@@ -70,6 +70,7 @@ func (c *collector) health() map[string]any {
 		errVal = c.lastError
 	}
 	return map[string]any{
+		"version":     version,
 		"logs":        map[string]any{"connected": c.logsUp, "last_rx_ms": c.logsRx, "dropped": c.logsDropped},
 		"connections": map[string]any{"connected": c.connsUp, "last_rx_ms": c.connsRx, "dropped": c.connsDropped},
 		"storage":     map[string]any{"last_write_ms": c.lastWriteMs, "last_error_ms": c.lastErrorMs, "last_error": errVal},
@@ -83,7 +84,7 @@ func (c *collector) setState(fn func()) {
 }
 
 func (c *collector) run(ctx context.Context) {
-	c.sysLog("info", fmt.Sprintf("mihomo-trace started (api=%s retention=%dd)", c.apiURL, retentionDays))
+	c.sysLog("info", fmt.Sprintf("mihomo-trace %s started (api=%s retention=%dd)", version, c.apiURL, retentionDays))
 	var wg sync.WaitGroup
 	wg.Add(3)
 	go func() { defer wg.Done(); c.runLogs(ctx) }()

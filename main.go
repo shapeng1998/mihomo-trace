@@ -21,6 +21,8 @@ import (
 //go:embed schema.sql
 var schemaSQL string
 
+var version = "dev"
+
 const retentionDays = 30
 
 func envOr(key, fallback string) string {
@@ -70,7 +72,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	log.Printf("mihomo-trace starting (api=%s listen=%s db=%s retention=%dd)", apiURL, listenAddr, dbPath, retentionDays)
+	log.Printf("mihomo-trace %s starting (api=%s listen=%s db=%s retention=%dd)", version, apiURL, listenAddr, dbPath, retentionDays)
 
 	var wg sync.WaitGroup
 	wg.Add(1)
