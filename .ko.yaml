@@ -1,10 +1,5 @@
-defaultBaseImage: gcr.io/distroless/static-debian12
+defaultBaseImage: gcr.io/distroless/static-debian13
 
 defaultPlatforms:
   - linux/amd64
   - linux/arm64
-
-defaultLdflags:
-  - -s
-  - -w
-  - -X main.version={{.Env.VERSION}}

@@ -393,30 +393,34 @@ func TestConnectionFSMInvariants(t *testing.T) {
 		start := time.Now().UTC().Format(time.RFC3339Nano)
 		if connSession.Add(1) == 1 {
 			// Session 1:
-			// 1) c-same: Host A -> Host B in one session
-			// 2) c-reconn: Host A, then bytes grow to 999 right before WS disconnect (tests exit flush!)
-			// 3) Invalid snapshot `{}` (missing "connections" key) must NOT wipe state!
-			// 4) Valid empty snapshot `{"connections": null}` (Mihomo v1.19.33 empty format) flushes c-null!
+			// 1) c-same: Host A -> Host B after an invalid `{}` snapshot (missing "connections" must NOT wipe state)
+			// 2) c-exit: bytes grow 10 -> 999 right before WS disconnect, never appears in session 2 (proves exit flush)
+			// 3) c-reconn: Host A in session 1, Host B in session 2 (proves cross-session host consistency)
 			_ = ws.WriteJSON(map[string]any{"connections": []map[string]any{
 				{"id": "c-same", "upload": 1, "download": 10, "start": start, "chains": []string{"DIRECT"}, "metadata": map[string]string{"host": "a.example"}},
+				{"id": "c-exit", "upload": 1, "download": 10, "start": start, "chains": []string{"DIRECT"}, "metadata": map[string]string{"host": "exit.example"}},
 				{"id": "c-reconn", "upload": 1, "download": 10, "start": start, "chains": []string{"DIRECT"}, "metadata": map[string]string{"host": "a.example"}},
-				{"id": "c-null", "upload": 1, "download": 50, "start": start, "chains": []string{"DIRECT"}, "metadata": map[string]string{"host": "null.example"}},
 			}})
 			time.Sleep(40 * time.Millisecond)
 			_ = ws.WriteMessage(websocket.TextMessage, []byte(`{"memory":123}`)) // missing connections key -> ignored
 			time.Sleep(40 * time.Millisecond)
 			_ = ws.WriteJSON(map[string]any{"connections": []map[string]any{
 				{"id": "c-same", "upload": 1, "download": 20, "start": start, "chains": []string{"DIRECT"}, "metadata": map[string]string{"host": "b.example"}},
-				{"id": "c-reconn", "upload": 1, "download": 999, "start": start, "chains": []string{"DIRECT"}, "metadata": map[string]string{"host": "a.example"}},
-				{"id": "c-null", "upload": 1, "download": 77, "start": start, "chains": []string{"DIRECT"}, "metadata": map[string]string{"host": "null.example"}},
+				{"id": "c-exit", "upload": 1, "download": 999, "start": start, "chains": []string{"DIRECT"}, "metadata": map[string]string{"host": "exit.example"}},
+				{"id": "c-reconn", "upload": 1, "download": 10, "start": start, "chains": []string{"DIRECT"}, "metadata": map[string]string{"host": "a.example"}},
 			}})
 			time.Sleep(40 * time.Millisecond)
-			// Close WS right after bytes hit 999 -> defer exit flush must persist 999!
 			return
 		}
-		// Session 2 after reconnect: c-reconn updates Host A -> B; then explicit null snapshot flushes everything.
+		// Session 2: c-reconn updates Host A -> B; c-null appears only here and is flushed by explicit `{"connections":null}` while WS stays open.
 		_ = ws.WriteJSON(map[string]any{"connections": []map[string]any{
-			{"id": "c-reconn", "upload": 1, "download": 999, "start": start, "chains": []string{"DIRECT"}, "metadata": map[string]string{"host": "b.example"}},
+			{"id": "c-reconn", "upload": 1, "download": 20, "start": start, "chains": []string{"DIRECT"}, "metadata": map[string]string{"host": "b.example"}},
+			{"id": "c-null", "upload": 1, "download": 50, "start": start, "chains": []string{"DIRECT"}, "metadata": map[string]string{"host": "null.example"}},
+		}})
+		time.Sleep(40 * time.Millisecond)
+		_ = ws.WriteJSON(map[string]any{"connections": []map[string]any{
+			{"id": "c-reconn", "upload": 1, "download": 20, "start": start, "chains": []string{"DIRECT"}, "metadata": map[string]string{"host": "b.example"}},
+			{"id": "c-null", "upload": 1, "download": 77, "start": start, "chains": []string{"DIRECT"}, "metadata": map[string]string{"host": "null.example"}},
 		}})
 		time.Sleep(40 * time.Millisecond)
 		_ = ws.WriteMessage(websocket.TextMessage, []byte(`{"connections":null}`))
@@ -449,10 +453,10 @@ func TestConnectionFSMInvariants(t *testing.T) {
 		for _, r := range decodeRows(t, res) {
 			byID[r["id"].(string)] = r
 		}
-		if len(byID) == 3 &&
+		if len(byID) == 4 &&
 			byID["c-same"]["host"] == "b.example" &&
+			byID["c-exit"]["download"] == float64(999) &&
 			byID["c-reconn"]["host"] == "b.example" &&
-			byID["c-reconn"]["download"] == float64(999) &&
 			byID["c-null"]["download"] == float64(77) {
 			ok = true
 			break

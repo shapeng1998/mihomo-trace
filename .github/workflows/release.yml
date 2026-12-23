@@ -21,7 +21,7 @@ jobs:
             go.mod
             go.sum
 
-      - run: go vet ./... && go test -race ./...
+      - run: go vet ./... && go test -race -count=1 ./...
 
       - uses: ko-build/setup-ko@v0.10
         with:
@@ -31,9 +31,10 @@ jobs:
         env:
           VERSION: ${{ github.ref_name }}
         run: |
-          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid release tag: $VERSION"; exit 1; }
           version="${VERSION#v}"
           ko build --bare \
+            --ldflags="-s -w -X main.version=${VERSION}" \
             --tags="${version},${version%.*},latest" \
             --image-label="org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
             --image-label="org.opencontainers.image.revision=${GITHUB_SHA}" \
