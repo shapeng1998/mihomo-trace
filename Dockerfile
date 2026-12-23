@@ -12,7 +12,6 @@ COPY *.go schema.sql ./
 RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /out/mihomo-trace .
 
 FROM alpine:3.21
-RUN apk add --no-cache tzdata
 ENV DB_PATH=/data/trace.db
 
 WORKDIR /app
